@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clash of Clans Clan Übersicht</title>
+<style>
+  body {
+    background: #121212;
+    color: #eee;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 20px;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .tabs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .tab {
+    background: #222;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    color: #ccc;
+    transition: background 0.3s, color 0.3s;
+  }
+  .tab.active {
+    background: #007bff; /* Blau statt rot */
+    color: white;
+  }
+  .tab:hover:not(.active) {
+    background: #0056b3;
+    color: white;
+  }
+  .tab-content {
+    display: none;
+  }
+  .tab-content.active {
+    display: block;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #222;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #333;
+    text-align: left;
+  }
+  th {
+    background: #2a2a2a;
+  }
+  tr:hover {
+    background: #333;
+  }
+  input[type="text"], select {
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 6px;
+    color: #eee;
+    padding: 8px;
+    font-size: 14px;
+  }
+  input[type="text"]::placeholder {
+    color: #888;
+  }
+
+  /* BUTTONS BLAU */
+  button {
+    background: #007bff; /* Blau */
+    border: none;
+    border-radius: 6px;
+    color: white;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.3s;
+    font-size: 14px;
+  }
+  button:hover {
+    background: #0056b3; /* Dunkleres Blau beim Hover */
+  }
+  button[title="Verwarnung löschen"],
+  button.delete-btn,
+  button.kick-btn,
+  button.delete-kicked-btn {
+    background: #007bff; /* Blau */
+    color: white;
+    border: none;
+    padding: 3px 6px;
+    font-size: 14px;
+    margin-left: 8px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.3s;
+  }
+  button[title="Verwarnung löschen"]:hover,
+  button.delete-btn:hover,
+  button.kick-btn:hover,
+  button.delete-kicked-btn:hover {
+    background: #0056b3;
+  }
+
+  form {
+    margin-bottom: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  form input, form select {
+    flex: 1 1 150px;
+  }
+  form button {
+    flex: 0 0 auto;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Clash of Clans Clan Übersicht</h1>
+
+<div class="tabs">
+  <div class="tab active" data-tab="members">Mitglieder</div>
+  <div class="tab" data-tab="warnings">Verwarnungen</div>
+  <div class="tab" data-tab="kicked">Gekickt</div>
+</div>
+
+<!-- Mitglieder Tab -->
+<div id="members" class="tab-content active">
+  <form id="add-member-form" autocomplete="off">
+    <input type="text" id="name" placeholder="Name" required />
+    <input type="text" id="tag" placeholder="Tag (z.B. #ABC123)" required maxlength="10" />
+    <select id="status" required>
+      <option value="active">Aktiv</option>
+      <option value="inactive">Inaktiv</option>
+    </select>
+    <select id="role" required>
+      <option>Mitglied</option>
+      <option>Ältester</option>
+      <option>Co-Leader</option>
+      <option>Leader</option>
+    </select>
+    <button type="submit">Hinzufügen</button>
+  </form>
+
+  <input id="search-members" type="text" placeholder="Mitglieder suchen..." style="width: 100%; margin-bottom: 10px;">
+
+  <div style="display:flex; gap:10px; margin-bottom:15px;">
+    <select id="filter-status" style="background:#222; color:#eee; border-radius:6px; border:1px solid #444; padding:8px;">
+      <option value="all">Alle Status</option>
+      <option value="active">Aktiv</option>
+      <option value="inactive">Inaktiv</option>
+    </select>
+    <select id="filter-role" style="background:#222; color:#eee; border-radius:6px; border:1px solid #444; padding:8px;">
+      <option value="all">Alle Rollen</option>
+      <option value="Mitglied">Mitglied</option>
+      <option value="Ältester">Ältester</option>
+      <option value="Co-Leader">Co-Leader</option>
+      <option value="Leader">Leader</option>
+    </select>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Tag</th>
+        <th>Status</th>
+        <th>Rolle</th>
+        <th>Verwarnungen</th>
+        <th>Aktionen</th>
+      </tr>
+    </thead>
+    <tbody id="member-list"></tbody>
+  </table>
+</div>
+
+<!-- Verwarnungen Tab -->
+<div id="warnings" class="tab-content">
+  <form id="warn-form">
+    <select id="warn-select" required style="width: 100%; margin-bottom: 10px; background:#222; color:#eee; border-radius:6px; border:1px solid #444; padding:8px;">
+      <!-- Mitglieder-Optionen dynamisch -->
+    </select>
+    <button type="submit" style="margin-bottom: 15px;">Verwarnung vergeben</button>
+  </form>
+
+  <input id="search-warnings" type="text" placeholder="Verwarnte Mitglieder suchen..." style="width: 100%; margin-bottom: 10px;">
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Tag</th>
+        <th>Anzahl</th>
+        <th>Details</th>
+      </tr>
+    </thead>
+    <tbody id="warnings-list"></tbody>
+  </table>
+</div>
+
+<!-- Gekickt Tab -->
+<div id="kicked" class="tab-content">
+  <input id="search-kicked" type="text" placeholder="Gekickte Mitglieder suchen..." style="width: 100%; margin-bottom: 10px;">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Tag</th>
+        <th>Grund</th>
+        <th>Datum</th>
+        <th>Aktion</th>
+      </tr>
+    </thead>
+    <tbody id="kicked-list"></tbody>
+  </table>
+</div>
+
+<script>
+let members = [];
+let kickedMembers = [];
+
+const memberList = document.getElementById('member-list');
+const warningsList = document.getElementById('warnings-list');
+const kickedList = document.getElementById('kicked-list');
+const warnSelect = document.getElementById('warn-select');
+
+const searchMembers = document.getElementById('search-members');
+const filterStatus = document.getElementById('filter-status');
+const filterRole = document.getElementById('filter-role');
+
+// Tabs
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(tc => {
+      tc.style.display = tc.id === tab.dataset.tab ? 'block' : 'none';
+    });
+  });
+});
+
+// Member hinzufügen
+document.getElementById('add-member-form').addEventListener('submit', e => {
+  e.preventDefault();
+  let name = document.getElementById('name').value.trim();
+  let tagInput = document.getElementById('tag').value.trim();
+  let tag = '#' + tagInput.replace(/^#/, '').toUpperCase();
+
+  const status = document.getElementById('status').value;
+  const role = document.getElementById('role').value;
+
+  if (!name || !tag) return alert("Bitte Name und Tag angeben!");
+  if (members.find(m => m.tag === tag)) return alert("Dieses Tag ist bereits vergeben!");
+
+  members.push({ name, tag, status, role, warnings: [] });
+
+  document.getElementById('add-member-form').reset();
+  renderAll();
+});
+
+// Warnung vergeben
+document.getElementById('warn-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const tag = warnSelect.value;
+  if (!tag) return alert("Bitte Mitglied auswählen");
+
+  const text = prompt("Begründung für Verwarnung:");
+  if (!text) return;
+
+  const member = members.find(m => m.tag === tag);
+  if (member) {
+    const today = new Date();
+    const date = today.toLocaleDateString('de-DE');
+    member.warnings.push({ text, date });
+    renderAll();
+  }
+});
+
+// Render-Funktionen
+function renderAll() {
+  renderMembers();
+  renderWarnings();
+  renderKicked();
+  renderWarnSelect();
+}
+
+function renderWarnSelect() {
+  warnSelect.innerHTML = '';
+  members.forEach(m => {
+    const option = document.createElement('option');
+    option.value = m.tag;
+    option.textContent = `${m.name} (${m.tag})`;
+    warnSelect.appendChild(option);
+  });
+}
+
+function renderMembers() {
+  memberList.innerHTML = '';
+
+  const searchTerm = searchMembers.value.toLowerCase();
+  const statusFilter = filterStatus.value;
+  const roleFilter = filterRole.value;
+
+  members.forEach(m => {
+    if (
+      (m.name.toLowerCase().includes(searchTerm) || m.tag.toLowerCase().includes(searchTerm)) &&
+      (statusFilter === 'all' || m.status === statusFilter) &&
+      (roleFilter === 'all' || m.role === roleFilter)
+    ) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${m.name}</td>
+        <td>${m.tag}</td>
+        <td>
+          <select data-tag="${m.tag}" class="status-select">
+            <option value="active" ${m.status === 'active' ? 'selected' : ''}>Aktiv</option>
+            <option value="inactive" ${m.status === 'inactive' ? 'selected' : ''}>Inaktiv</option>
+          </select>
+        </td>
+        <td>
+          <select data-tag="${m.tag}" class="role-select">
+            <option${m.role === 'Mitglied' ? ' selected' : ''}>Mitglied</option>
+            <option${m.role === 'Ältester' ? ' selected' : ''}>Ältester</option>
+            <option${m.role === 'Co-Leader' ? ' selected' : ''}>Co-Leader</option>
+            <option${m.role === 'Leader' ? ' selected' : ''}>Leader</option>
+          </select>
+        </td>
+        <td>${m.warnings.length}</td>
+        <td>
+          <button class="kick-btn" title="Kicken">Kick</button>
+          <button class="delete-btn" title="Löschen">Löschen</button>
+        </td>
+      `;
+      memberList.appendChild(tr);
+
+      // Status ändern
+      tr.querySelector('.status-select').addEventListener('change', e => {
+        const tag = e.target.getAttribute('data-tag');
+        const mem = members.find(m => m.tag === tag);
+        if (mem) {
+          mem.status = e.target.value;
+          renderAll();
+        }
+      });
+
+      // Rolle ändern
+      tr.querySelector('.role-select').addEventListener('change', e => {
+        const tag = e.target.getAttribute('data-tag');
+        const mem = members.find(m => m.tag === tag);
+        if (mem) {
+          mem.role = e.target.value;
+          renderAll();
+        }
+      });
+
+      // Kick Button
+      tr.querySelector('.kick-btn').addEventListener('click', () => {
+        const reason = prompt(`Grund für Kick von ${m.name}:`);
+        if (!reason) return;
+        const today = new Date();
+        const date = today.toLocaleDateString('de-DE');
+        kickedMembers.push({ name: m.name, tag: m.tag, reason, date });
+        members = members.filter(mem => mem.tag !== m.tag);
+        renderAll();
+      });
+
+      // Löschen Button
+      tr.querySelector('.delete-btn').addEventListener('click', () => {
+        if (confirm(`Mitglied ${m.name} wirklich löschen?`)) {
+          members = members.filter(mem => mem.tag !== m.tag);
+          renderAll();
+        }
+      });
+    }
+  });
+}
+
+function renderWarnings() {
+  warningsList.innerHTML = '';
+  const searchTerm = document.getElementById('search-warnings').value.toLowerCase();
+
+  members.forEach(m => {
+    if (m.warnings.length > 0 && (m.name.toLowerCase().includes(searchTerm) || m.tag.toLowerCase().includes(searchTerm))) {
+      const tr = document.createElement('tr');
+      let warnDetails = '<ul style="list-style:none; padding-left:0; margin:0;">';
+      m.warnings.forEach((w, i) => {
+        warnDetails += `<li>${w.text} <small style="opacity:0.7;">(${w.date})</small> <button title="Verwarnung löschen" data-tag="${m.tag}" data-idx="${i}">Löschen</button></li>`;
+      });
+      warnDetails += '</ul>';
+      tr.innerHTML = `
+        <td>${m.name}</td>
+        <td>${m.tag}</td>
+        <td>${m.warnings.length}</td>
+        <td>${warnDetails}</td>
+      `;
+      warningsList.appendChild(tr);
+
+      // Delete Warn Buttons
+      tr.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag');
+          const idx = parseInt(btn.getAttribute('data-idx'), 10);
+          const member = members.find(mem => mem.tag === tag);
+          if (member) {
+            member.warnings.splice(idx, 1);
+            renderAll();
+          }
+        });
+      });
+    }
+  });
+}
+
+function renderKicked() {
+  kickedList.innerHTML = '';
+  const searchTerm = document.getElementById('search-kicked').value.toLowerCase();
+
+  kickedMembers.forEach((km, index) => {
+    if (km.name.toLowerCase().includes(searchTerm) || km.tag.toLowerCase().includes(searchTerm) || km.reason.toLowerCase().includes(searchTerm)) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${km.name}</td>
+        <td>${km.tag}</td>
+        <td>${km.reason}</td>
+        <td>${km.date}</td>
+        <td><button class="delete-kicked-btn" data-index="${index}">Löschen</button></td>
+      `;
+      kickedList.appendChild(tr);
+
+      tr.querySelector('.delete-kicked-btn').addEventListener('click', () => {
+        if (confirm(`Gekicktes Mitglied ${km.name} wirklich löschen?`)) {
+          kickedMembers.splice(index, 1);
+          renderAll();
+        }
+      });
+    }
+  });
+}
+
+// Suche und Filter Events
+searchMembers.addEventListener('input', renderMembers);
+filterStatus.addEventListener('change', renderMembers);
+filterRole.addEventListener('change', renderMembers);
+
+document.getElementById('search-warnings').addEventListener('input', renderWarnings);
+document.getElementById('search-kicked').addEventListener('input', renderKicked);
+
+// Tag immer mit # und Großbuchstaben beim Eingeben
+const tagInput = document.getElementById('tag');
+tagInput.addEventListener('input', () => {
+  let val = tagInput.value.toUpperCase().replace(/^#*/, '');
+  tagInput.value = '#' + val;
+});
+
+renderAll();
+</script>
+
+</body>
+</html>
